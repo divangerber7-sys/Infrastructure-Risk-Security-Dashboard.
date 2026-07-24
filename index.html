@@ -1,0 +1,1551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ACG · Infrastructure Risk & Security Dashboard (Independent Design Exercise)</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Inconsolata:wght@300;400;500;600;700&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+  .portfolio-disclaimer {
+    position: sticky;
+    top: 0;
+    z-index: 9999;
+    width: 100%;
+    background: #7A1F1F;
+    color: #ffffff;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+    padding: 10px 16px;
+    box-sizing: border-box;
+    text-align: center;
+    border-bottom: 3px solid #4a1212;
+  }
+  .portfolio-disclaimer strong {
+    font-weight: 700;
+  }
+  @media (max-width: 640px) {
+    .portfolio-disclaimer {
+      font-size: 12px;
+      padding: 10px 12px;
+    }
+  }
+</style>
+<style>
+:root {
+  /* Core palette — warm charcoal with amber/red threat accents */
+  --bg:      #0D0F0E;
+  --bg2:     #121614;
+  --bg3:     #161A18;
+  --surface: #1C201E;
+  --card:    #202520;
+  --card2:   #242924;
+  --border:  rgba(255,200,80,0.10);
+  --border2: rgba(255,255,255,0.06);
+
+  /* Threat spectrum */
+  --critical: #FF3B3B;
+  --high:     #FF7A1A;
+  --medium:   #FFB800;
+  --low:      #4CAF82;
+  --info:     #4A9EFF;
+  --ok:       #2ECC71;
+
+  /* Light variants */
+  --critical-l: rgba(255,59,59,0.12);
+  --high-l:     rgba(255,122,26,0.12);
+  --medium-l:   rgba(255,184,0,0.12);
+  --low-l:      rgba(76,175,130,0.12);
+  --info-l:     rgba(74,158,255,0.12);
+
+  /* Typography */
+  --text:  #E8EAE9;
+  --text2: #8A9490;
+  --text3: #555E59;
+  --mono:  'Inconsolata', monospace;
+  --head:  'Rajdhani', sans-serif;
+  --serif: 'Crimson Pro', serif;
+
+  --r: 6px;
+  --r2: 10px;
+  --glow-c: rgba(255,122,26,0.15);
+  --glow-h: rgba(255,59,59,0.2);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 14px; scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  min-height: 100vh;
+  overflow-x: hidden;
+  cursor: crosshair;
+}
+
+/* ── SCANLINE OVERLAY ───────────────────────────────────── */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.04) 2px,
+    rgba(0,0,0,0.04) 4px
+  );
+  pointer-events: none; z-index: 1000; mix-blend-mode: overlay;
+}
+
+/* ── HEX PATTERN ────────────────────────────────────────── */
+body::after {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: radial-gradient(circle, rgba(255,122,26,0.03) 1px, transparent 1px);
+  background-size: 32px 32px;
+  pointer-events: none; z-index: 0;
+}
+
+/* ── CORNER GLOW ────────────────────────────────────────── */
+.corner-glow {
+  position: fixed; top: 0; right: 0; width: 600px; height: 600px;
+  background: radial-gradient(ellipse at top right, rgba(255,59,59,0.06) 0%, transparent 60%);
+  pointer-events: none; z-index: 0;
+}
+
+/* ── LAYOUT ─────────────────────────────────────────────── */
+.shell { position: relative; z-index: 1; display: flex; flex-direction: column; min-height: 100vh; }
+.wrapper { max-width: 1600px; margin: 0 auto; padding: 0 1.6rem 3rem; width: 100%; }
+
+/* ── HEADER ─────────────────────────────────────────────── */
+.site-header {
+  padding: 0 1.6rem;
+  background: rgba(13,15,14,0.9);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 200;
+}
+.header-inner {
+  max-width: 1600px; margin: 0 auto;
+  display: flex; align-items: stretch; gap: 0;
+  height: 56px;
+}
+
+.hdr-brand {
+  display: flex; align-items: center; gap: 0.9rem;
+  padding-right: 2rem; border-right: 1px solid var(--border2);
+  flex-shrink: 0;
+}
+.brand-emblem {
+  width: 34px; height: 34px; border: 1px solid var(--high);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--head); font-weight: 700; font-size: 0.9rem;
+  color: var(--high); letter-spacing: 0.06em;
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  background: rgba(255,122,26,0.08);
+  animation: emblem-pulse 4s ease-in-out infinite;
+}
+@keyframes emblem-pulse {
+  0%,100% { box-shadow: 0 0 0 0 rgba(255,122,26,0); }
+  50% { box-shadow: 0 0 20px 4px rgba(255,122,26,0.2); }
+}
+.brand-text { font-family: var(--head); font-weight: 700; font-size: 1.1rem; color: var(--text); letter-spacing: 0.08em; }
+.brand-sub  { font-family: var(--mono); font-size: 0.6rem; color: var(--text3); letter-spacing: 0.1em; margin-top: 1px; }
+
+.hdr-status {
+  display: flex; align-items: center; gap: 0; flex: 1;
+  overflow-x: auto; scrollbar-width: none;
+}
+.hdr-status::-webkit-scrollbar { display: none; }
+
+.status-segment {
+  display: flex; align-items: center; gap: 0.6rem;
+  padding: 0 1.4rem; border-right: 1px solid var(--border2);
+  height: 100%; white-space: nowrap; flex-shrink: 0;
+}
+.seg-label { font-size: 0.58rem; color: var(--text3); letter-spacing: 0.1em; text-transform: uppercase; display: block; margin-bottom: 2px; }
+.seg-val   { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; }
+
+.threat-level-badge {
+  padding: 0 1.4rem; display: flex; align-items: center; gap: 0.6rem;
+  border-left: 1px solid var(--border2); margin-left: auto; flex-shrink: 0;
+}
+.threat-pill {
+  font-family: var(--head); font-weight: 700; font-size: 0.72rem;
+  letter-spacing: 0.12em; padding: 0.28rem 0.9rem;
+  background: rgba(255,122,26,0.15); color: var(--high);
+  border: 1px solid rgba(255,122,26,0.4); border-radius: 2px;
+  animation: threat-blink 3s ease infinite;
+}
+@keyframes threat-blink {
+  0%,90%,100% { opacity: 1; }
+  95% { opacity: 0.5; }
+}
+.threat-label { font-size: 0.58rem; color: var(--text3); letter-spacing: 0.08em; }
+
+/* ── TAB NAV ────────────────────────────────────────────── */
+.tab-bar {
+  display: flex; border-bottom: 1px solid var(--border);
+  overflow-x: auto; scrollbar-width: none;
+  margin-bottom: 2rem;
+  background: rgba(18,22,20,0.6);
+  padding: 0 1.6rem;
+}
+.tab-bar::-webkit-scrollbar { display: none; }
+
+.tab-btn {
+  font-family: var(--head); font-weight: 600; font-size: 0.78rem;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  padding: 0.9rem 1.4rem; border: none; background: transparent;
+  color: var(--text3); cursor: pointer; border-bottom: 2px solid transparent;
+  margin-bottom: -1px; transition: all 0.2s; white-space: nowrap;
+  display: flex; align-items: center; gap: 0.5rem;
+}
+.tab-btn:hover { color: var(--text2); }
+.tab-btn.active { color: var(--high); border-bottom-color: var(--high); }
+
+.tab-icon { font-size: 0.7rem; }
+
+/* ── PANEL FADE IN ──────────────────────────────────────── */
+.tab-panel { display: none; }
+.tab-panel.active { display: block; animation: panel-in 0.25s ease; }
+@keyframes panel-in { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+/* ── PAGE TITLE ─────────────────────────────────────────── */
+.page-title {
+  font-family: var(--head); font-weight: 700; font-size: 2.2rem;
+  letter-spacing: 0.06em; color: var(--text);
+  text-transform: uppercase; line-height: 1;
+  margin-bottom: 0.2rem;
+}
+.page-title span { color: var(--high); }
+.page-sub {
+  font-family: var(--mono); font-size: 0.7rem; color: var(--text3);
+  letter-spacing: 0.08em; margin-bottom: 2rem;
+}
+
+/* ── GRID LAYOUTS ───────────────────────────────────────── */
+.grid { display: grid; gap: 1rem; }
+.g4 { grid-template-columns: repeat(4, 1fr); }
+.g3 { grid-template-columns: repeat(3, 1fr); }
+.g2 { grid-template-columns: 1fr 1fr; }
+.g21 { grid-template-columns: 2fr 1fr; }
+.g12 { grid-template-columns: 1fr 2fr; }
+.g13 { grid-template-columns: 1fr 3fr; }
+
+/* ── THREAT CARD (hero stat) ────────────────────────────── */
+.threat-card {
+  background: var(--card); border: 1px solid var(--border2);
+  border-radius: var(--r2); padding: 1.2rem 1.4rem;
+  position: relative; overflow: hidden;
+  transition: transform 0.2s, border-color 0.2s;
+}
+.threat-card:hover { transform: translateY(-1px); border-color: var(--border); }
+.threat-card::after {
+  content: '';  position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: var(--accent-line, rgba(255,255,255,0.08));
+}
+.tc-label {
+  font-size: 0.6rem; color: var(--text3); letter-spacing: 0.12em;
+  text-transform: uppercase; margin-bottom: 0.7rem; display: block;
+}
+.tc-value {
+  font-family: var(--head); font-weight: 700; font-size: 2.6rem;
+  letter-spacing: -0.01em; line-height: 1; margin-bottom: 0.3rem;
+}
+.tc-meta { font-size: 0.65rem; color: var(--text2); }
+.tc-trend {
+  display: inline-flex; align-items: center; gap: 0.2rem;
+  font-size: 0.62rem; padding: 0.15rem 0.5rem; border-radius: 3px;
+  margin-top: 0.5rem; font-weight: 600;
+}
+.tc-good  { --accent-line: var(--ok); }
+.tc-warn  { --accent-line: var(--medium); }
+.tc-high  { --accent-line: var(--high); }
+.tc-crit  { --accent-line: var(--critical); }
+.tc-info  { --accent-line: var(--info); }
+
+.trend-up   { background: rgba(255,59,59,0.12); color: var(--critical); }
+.trend-dn   { background: rgba(76,175,130,0.12); color: var(--ok); }
+.trend-flat { background: rgba(255,184,0,0.12);  color: var(--medium); }
+
+/* ── PANEL ──────────────────────────────────────────────── */
+.panel {
+  background: var(--card); border: 1px solid var(--border2);
+  border-radius: var(--r2); overflow: hidden;
+}
+.panel-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.8rem 1.2rem; border-bottom: 1px solid var(--border2);
+  background: rgba(255,255,255,0.01);
+}
+.panel-title {
+  font-family: var(--head); font-weight: 600; font-size: 0.8rem;
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--text);
+}
+.panel-badge {
+  font-size: 0.58rem; letter-spacing: 0.1em; color: var(--text3);
+  padding: 0.15rem 0.5rem; border: 1px solid var(--border2); border-radius: 2px;
+}
+.panel-body { padding: 1.1rem 1.2rem; }
+
+/* ── THREAT BAR ─────────────────────────────────────────── */
+.t-bar-row { margin-bottom: 0.85rem; }
+.t-bar-meta { display: flex; justify-content: space-between; margin-bottom: 0.3rem; }
+.t-bar-label { font-size: 0.72rem; color: var(--text2); }
+.t-bar-val   { font-size: 0.7rem; font-weight: 600; }
+.t-track { height: 5px; background: rgba(255,255,255,0.04); border-radius: 0; position: relative; }
+.t-fill  { height: 100%; transition: width 1.2s cubic-bezier(0.4,0,0.2,1); position: relative; }
+.t-fill::after {
+  content: ''; position: absolute; top: -2px; right: -1px; bottom: -2px; width: 3px;
+  background: inherit; filter: brightness(1.8);
+}
+.t-target-tick {
+  position: absolute; top: -3px; bottom: -3px; width: 1px;
+  background: rgba(255,255,255,0.25);
+}
+
+/* ── DATA TABLE ─────────────────────────────────────────── */
+.dt { width: 100%; border-collapse: collapse; }
+.dt th {
+  font-size: 0.58rem; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--text3); padding: 0.6rem 0.9rem; text-align: left;
+  border-bottom: 1px solid var(--border2);
+  background: rgba(255,255,255,0.01);
+}
+.dt td {
+  padding: 0.7rem 0.9rem; font-size: 0.72rem; color: var(--text2);
+  border-bottom: 1px solid rgba(255,255,255,0.03);
+  vertical-align: middle;
+}
+.dt tr:last-child td { border-bottom: none; }
+.dt tr:hover td { background: rgba(255,255,255,0.02); }
+.dt-pri { color: var(--text); font-weight: 500; }
+.dt-mono { font-family: var(--mono); }
+
+/* ── SEVERITY CHIPS ─────────────────────────────────────── */
+.sev {
+  display: inline-flex; align-items: center; gap: 0.25rem;
+  font-size: 0.6rem; font-weight: 700; letter-spacing: 0.08em;
+  padding: 0.18rem 0.55rem; border-radius: 2px;
+}
+.sev-c { background: rgba(255,59,59,0.15);   color: var(--critical); border: 1px solid rgba(255,59,59,0.3);   }
+.sev-h { background: rgba(255,122,26,0.15);  color: var(--high);     border: 1px solid rgba(255,122,26,0.3);  }
+.sev-m { background: rgba(255,184,0,0.15);   color: var(--medium);   border: 1px solid rgba(255,184,0,0.3);   }
+.sev-l { background: rgba(76,175,130,0.15);  color: var(--low);      border: 1px solid rgba(76,175,130,0.3);  }
+.sev-i { background: rgba(74,158,255,0.15);  color: var(--info);     border: 1px solid rgba(74,158,255,0.3);  }
+.sev-ok{ background: rgba(46,204,113,0.12);  color: var(--ok);       border: 1px solid rgba(46,204,113,0.3);  }
+
+/* ── STATUS DOT ─────────────────────────────────────────── */
+.dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.dot-ok   { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+.dot-warn { background: var(--medium); box-shadow: 0 0 6px var(--medium); animation: blink 2s infinite; }
+.dot-crit { background: var(--critical); box-shadow: 0 0 6px var(--critical); animation: blink 1s infinite; }
+.dot-info { background: var(--info); }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+/* ── SCORE MATRIX CELL ──────────────────────────────────── */
+.matrix-cell {
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 4px; font-family: var(--head); font-weight: 700;
+  font-size: 0.85rem; letter-spacing: 0.04em; height: 40px;
+  transition: transform 0.2s; cursor: default;
+}
+.matrix-cell:hover { transform: scale(1.05); }
+.mc-0 { background: rgba(255,255,255,0.03); color: var(--text3); }
+.mc-l { background: rgba(76,175,130,0.18); color: var(--low); }
+.mc-m { background: rgba(255,184,0,0.18); color: var(--medium); }
+.mc-h { background: rgba(255,122,26,0.22); color: var(--high); }
+.mc-c { background: rgba(255,59,59,0.22); color: var(--critical); }
+
+/* ── MINI METRIC ────────────────────────────────────────── */
+.mm { display: flex; justify-content: space-between; align-items: center; padding: 0.6rem 0; border-bottom: 1px solid rgba(255,255,255,0.03); }
+.mm:last-child { border-bottom: none; }
+.mm-label { font-size: 0.7rem; color: var(--text2); }
+.mm-val   { font-size: 0.72rem; font-weight: 600; }
+
+/* ── ALERT FEED ─────────────────────────────────────────── */
+.alert-item {
+  display: flex; gap: 0.9rem; padding: 0.8rem 0;
+  border-bottom: 1px solid rgba(255,255,255,0.03); align-items: flex-start;
+}
+.alert-item:last-child { border-bottom: none; }
+.alert-left { display: flex; flex-direction: column; align-items: center; gap: 4px; flex-shrink: 0; margin-top: 2px; }
+.alert-line { width: 1px; flex: 1; min-height: 16px; background: rgba(255,255,255,0.06); }
+.alert-body { flex: 1; }
+.alert-time { font-size: 0.6rem; color: var(--text3); letter-spacing: 0.06em; margin-bottom: 0.2rem; }
+.alert-title { font-size: 0.75rem; color: var(--text); font-weight: 500; margin-bottom: 0.15rem; }
+.alert-desc  { font-size: 0.67rem; color: var(--text2); line-height: 1.5; }
+
+/* ── CALLOUT ────────────────────────────────────────────── */
+.callout {
+  padding: 0.9rem 1rem; border-left: 2px solid; border-radius: 0 var(--r) var(--r) 0;
+  margin-bottom: 0.9rem; background: rgba(255,255,255,0.01);
+}
+.callout:last-child { margin-bottom: 0; }
+.callout-head { font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 700; margin-bottom: 0.3rem; }
+.callout-body { font-size: 0.7rem; color: var(--text2); line-height: 1.6; }
+.co-c { border-color: var(--critical); }
+.co-c .callout-head { color: var(--critical); }
+.co-h { border-color: var(--high); }
+.co-h .callout-head { color: var(--high); }
+.co-m { border-color: var(--medium); }
+.co-m .callout-head { color: var(--medium); }
+.co-l { border-color: var(--ok); }
+.co-l .callout-head { color: var(--ok); }
+.co-i { border-color: var(--info); }
+.co-i .callout-head { color: var(--info); }
+
+/* ── DIVIDER ────────────────────────────────────────────── */
+.divider { height: 1px; background: rgba(255,255,255,0.05); margin: 1rem 0; }
+
+/* ── INLINE GAUGE ───────────────────────────────────────── */
+.ig { height: 4px; background: rgba(255,255,255,0.05); border-radius: 0; overflow: hidden; margin-top: 0.3rem; }
+.ig-fill { height: 100%; transition: width 1s; }
+
+/* ── CVE TABLE SCORE ────────────────────────────────────── */
+.cvss-score {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 38px; height: 24px; border-radius: 3px;
+  font-family: var(--head); font-weight: 700; font-size: 0.75rem;
+}
+
+/* ── NETWORK TOPOLOGY TABLE ─────────────────────────────── */
+.topo-row { display: flex; align-items: center; gap: 0.7rem; padding: 0.6rem 0; border-bottom: 1px solid rgba(255,255,255,0.03); }
+.topo-row:last-child { border-bottom: none; }
+.topo-icon { width: 30px; height: 30px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; flex-shrink: 0; }
+.topo-name { font-size: 0.74rem; color: var(--text); font-weight: 500; }
+.topo-sub  { font-size: 0.62rem; color: var(--text3); }
+.topo-status { margin-left: auto; display: flex; align-items: center; gap: 0.4rem; }
+.topo-uptime { font-size: 0.65rem; color: var(--text3); margin-left: 0.3rem; }
+
+/* ── CAPACITY GAUGE ROW ─────────────────────────────────── */
+.cap-row { margin-bottom: 0.9rem; }
+.cap-meta { display: flex; justify-content: space-between; margin-bottom: 0.25rem; }
+.cap-label { font-size: 0.7rem; color: var(--text2); }
+.cap-val   { font-size: 0.7rem; font-weight: 600; }
+.cap-track { height: 6px; background: rgba(255,255,255,0.04); border-radius: 0; position: relative; }
+.cap-fill  { height: 100%; transition: width 1.1s cubic-bezier(0.4,0,0.2,1); }
+.cap-tick  { position: absolute; top: -3px; bottom: -3px; width: 1px; background: rgba(255,255,255,0.2); }
+
+/* ── COMPLIANCE RING ────────────────────────────────────── */
+.ring-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 1rem; }
+.ring-item { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
+.ring-wrap { position: relative; width: 72px; height: 72px; }
+.ring-svg-abs { position: absolute; inset: 0; transform: rotate(-90deg); }
+.ring-track { fill: none; stroke: rgba(255,255,255,0.05); stroke-width: 7; }
+.ring-fill-el { fill: none; stroke-width: 7; stroke-linecap: butt; transition: stroke-dashoffset 1.4s cubic-bezier(0.4,0,0.2,1); }
+.ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ring-pct { font-family: var(--head); font-weight: 700; font-size: 0.95rem; line-height: 1; }
+.ring-name { font-size: 0.6rem; color: var(--text3); letter-spacing: 0.08em; text-align: center; text-transform: uppercase; }
+
+/* ── MATRIX LAYOUT ──────────────────────────────────────── */
+.risk-matrix { display: grid; grid-template-columns: auto repeat(5,1fr); gap: 4px; align-items: center; }
+.rm-axis { font-size: 0.58rem; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; text-align: center; }
+.rm-y { writing-mode: vertical-lr; text-orientation: mixed; transform: rotate(180deg); padding: 0.4rem; text-align: center; }
+
+/* ── FOOTER ─────────────────────────────────────────────── */
+.site-footer {
+  border-top: 1px solid var(--border); padding: 1rem 1.6rem;
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 0.6rem; color: var(--text3); letter-spacing: 0.08em;
+  background: rgba(13,15,14,0.8);
+}
+
+/* ── STAGGER ANIMATIONS ─────────────────────────────────── */
+.stagger > * {
+  opacity: 0; animation: stagger-in 0.4s ease forwards;
+}
+.stagger > *:nth-child(1) { animation-delay: 0.05s; }
+.stagger > *:nth-child(2) { animation-delay: 0.10s; }
+.stagger > *:nth-child(3) { animation-delay: 0.15s; }
+.stagger > *:nth-child(4) { animation-delay: 0.20s; }
+.stagger > *:nth-child(5) { animation-delay: 0.25s; }
+.stagger > *:nth-child(6) { animation-delay: 0.30s; }
+@keyframes stagger-in { to { opacity:1; } }
+
+/* ── ACTIVE THREAT BANNER ───────────────────────────────── */
+.threat-banner {
+  background: rgba(255,59,59,0.06); border: 1px solid rgba(255,59,59,0.2);
+  border-radius: var(--r); padding: 0.7rem 1rem; margin-bottom: 1.4rem;
+  display: flex; align-items: center; gap: 0.8rem;
+}
+.tb-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--critical); animation: blink 1s infinite; flex-shrink: 0; }
+.tb-text { font-size: 0.7rem; color: var(--text); flex: 1; }
+.tb-text strong { color: var(--critical); }
+.tb-time { font-size: 0.6rem; color: var(--text3); flex-shrink: 0; }
+
+/* ── VULN SEVERITY BAR ──────────────────────────────────── */
+.vuln-bar { display: flex; height: 28px; border-radius: 3px; overflow: hidden; gap: 2px; margin: 0.8rem 0; }
+.vuln-seg { display: flex; align-items: center; justify-content: center; font-family: var(--head); font-weight: 700; font-size: 0.72rem; transition: flex 0.8s cubic-bezier(0.4,0,0.2,1); }
+
+/* ── RESPONSIVE ─────────────────────────────────────────── */
+@media (max-width: 1100px) {
+  .g4 { grid-template-columns: repeat(2,1fr); }
+  .g21, .g12, .g13 { grid-template-columns: 1fr; }
+  .ring-grid { grid-template-columns: repeat(2,1fr); }
+}
+@media (max-width: 680px) {
+  .g4, .g3, .g2 { grid-template-columns: 1fr; }
+  .site-header { padding: 0 1rem; }
+  .wrapper { padding: 0 1rem 2rem; }
+}
+
+/* ── SECTION SPACER ─────────────────────────────────────── */
+.sec-space { margin-bottom: 1.2rem; }
+
+/* ── LIVE TICKER ────────────────────────────────────────── */
+.ticker-wrap {
+  overflow: hidden; border: 1px solid var(--border2);
+  border-radius: var(--r); background: rgba(255,255,255,0.01);
+  margin-bottom: 1.2rem; padding: 0.4rem 1rem;
+  display: flex; align-items: center; gap: 1rem;
+}
+.ticker-label { font-size: 0.58rem; color: var(--high); letter-spacing: 0.1em; flex-shrink: 0; }
+.ticker-track { flex: 1; overflow: hidden; }
+.ticker-inner { display: flex; gap: 2.5rem; animation: ticker 35s linear infinite; white-space: nowrap; }
+.ticker-item  { font-size: 0.65rem; color: var(--text2); letter-spacing: 0.04em; flex-shrink: 0; }
+.ticker-item span { color: var(--medium); }
+@keyframes ticker { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+
+/* ── FIREWALL RULE TABLE ────────────────────────────────── */
+.fw-action-allow { color: var(--ok); font-weight: 600; }
+.fw-action-deny  { color: var(--critical); font-weight: 600; }
+.fw-action-log   { color: var(--info); font-weight: 600; }
+
+/* ── RADAR CHART (CSS only approximation) ───────────────── */
+.radar-wrap { position: relative; width: 200px; height: 200px; margin: 0 auto; }
+.radar-ring {
+  position: absolute; border: 1px solid rgba(255,255,255,0.06); border-radius: 50%;
+  top: 50%; left: 50%; transform: translate(-50%,-50%);
+}
+.radar-axis {
+  position: absolute; top: 50%; left: 50%;
+  width: 1px; background: rgba(255,255,255,0.06);
+  transform-origin: 0 0;
+}
+
+/* ── PATCH TIMELINE ─────────────────────────────────────── */
+.patch-tl { list-style: none; }
+.ptl-item { display: flex; gap: 0.8rem; padding-bottom: 1rem; position: relative; }
+.ptl-item:last-child { padding-bottom: 0; }
+.ptl-left { display: flex; flex-direction: column; align-items: center; }
+.ptl-dot  { width: 8px; height: 8px; border-radius: 50%; border: 1px solid; flex-shrink: 0; margin-top: 3px; }
+.ptl-line { flex: 1; width: 1px; background: rgba(255,255,255,0.06); margin-top: 3px; }
+.ptl-item:last-child .ptl-line { display: none; }
+.ptl-body { flex: 1; }
+.ptl-date  { font-size: 0.6rem; color: var(--text3); margin-bottom: 0.15rem; }
+.ptl-title { font-size: 0.74rem; color: var(--text); font-weight: 500; margin-bottom: 0.1rem; }
+.ptl-desc  { font-size: 0.67rem; color: var(--text2); line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="portfolio-disclaimer">
+  ⚠ <strong>Fictional company &amp; data — independent portfolio exercise by Divan Gerber.</strong>
+  "Aureon Consulting Group" (ACG) is a fictional company. All threat data, alerts, and figures are
+  simulated for demonstration purposes. Not a role held or real employer information.
+</div>
+
+<div class="corner-glow"></div>
+<div class="shell">
+
+<!-- ── HEADER ───────────────────────────────────────────────── -->
+<header class="site-header">
+  <div class="header-inner">
+    <div class="hdr-brand">
+      <div class="brand-emblem">ACG</div>
+      <div>
+        <div class="brand-text">SECURITY OPS</div>
+        <div class="brand-sub">Infrastructure Risk & Security Reporting</div>
+      </div>
+    </div>
+
+    <div class="hdr-status">
+      <div class="status-segment">
+        <div>
+          <span class="seg-label">Threat Level</span>
+          <span class="seg-val" style="color:var(--high);">ELEVATED</span>
+        </div>
+      </div>
+      <div class="status-segment">
+        <div>
+          <span class="seg-label">Active Alerts (24hr)</span>
+          <span class="seg-val" style="color:var(--medium);">12</span>
+        </div>
+      </div>
+      <div class="status-segment">
+        <div>
+          <span class="seg-label">Critical CVEs</span>
+          <span class="seg-val" style="color:var(--critical);">4</span>
+        </div>
+      </div>
+      <div class="status-segment">
+        <div>
+          <span class="seg-label">Patch Compliance</span>
+          <span class="seg-val" style="color:var(--ok);">96.1%</span>
+        </div>
+      </div>
+      <div class="status-segment">
+        <div>
+          <span class="seg-label">MFA Coverage</span>
+          <span class="seg-val" style="color:var(--ok);">100%</span>
+        </div>
+      </div>
+      <div class="status-segment">
+        <div>
+          <span class="seg-label">Infra Uptime</span>
+          <span class="seg-val" style="color:var(--ok);">99.94%</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="threat-level-badge">
+      <div>
+        <span class="seg-label">Current Posture</span>
+        <div class="threat-pill">ELEVATED</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ── TICKER ───────────────────────────────────────────────── -->
+<div style="max-width:1600px;margin:0 auto;padding:0.6rem 1.6rem 0;">
+  <div class="ticker-wrap">
+    <span class="ticker-label">◈ LIVE FEED</span>
+    <div class="ticker-track">
+      <div class="ticker-inner" id="tickerInner">
+        <span class="ticker-item">SIEM: <span>12 alerts processed last 24h — 0 confirmed incidents</span></span>
+        <span class="ticker-item">PATCH: <span>Mobile compliance 91.2% — Intune push active</span></span>
+        <span class="ticker-item">NETWORK: <span>All SA offices online — London ISP 99.89% MTD</span></span>
+        <span class="ticker-item">CVE: <span>CVE-2025-21234 CVSS 9.1 — remediated 14 May</span></span>
+        <span class="ticker-item">BACKUP: <span>Azure Backup success rate 99.6% — 2 failures remediated</span></span>
+        <span class="ticker-item">ASR: <span>All 120 VMs replicating — avg lag 4.2 min</span></span>
+        <span class="ticker-item">ACCESS: <span>PAM sessions this month: 847 — all logged and reviewed</span></span>
+        <span class="ticker-item">PHISHING: <span>Q2 sim click rate 3.2% — below 5% target ✓</span></span>
+        <!-- Duplicate for seamless loop -->
+        <span class="ticker-item">SIEM: <span>12 alerts processed last 24h — 0 confirmed incidents</span></span>
+        <span class="ticker-item">PATCH: <span>Mobile compliance 91.2% — Intune push active</span></span>
+        <span class="ticker-item">NETWORK: <span>All SA offices online — London ISP 99.89% MTD</span></span>
+        <span class="ticker-item">CVE: <span>CVE-2025-21234 CVSS 9.1 — remediated 14 May</span></span>
+        <span class="ticker-item">BACKUP: <span>Azure Backup success rate 99.6% — 2 failures remediated</span></span>
+        <span class="ticker-item">ASR: <span>All 120 VMs replicating — avg lag 4.2 min</span></span>
+        <span class="ticker-item">ACCESS: <span>PAM sessions this month: 847 — all logged and reviewed</span></span>
+        <span class="ticker-item">PHISHING: <span>Q2 sim click rate 3.2% — below 5% target ✓</span></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── MAIN ──────────────────────────────────────────────────── -->
+<div class="wrapper" style="padding-top:0;">
+
+  <nav class="tab-bar" id="tabBar">
+    <button class="tab-btn active" data-tab="security-posture"><span class="tab-icon">◆</span>Security Posture</button>
+    <button class="tab-btn" data-tab="threat-intel"><span class="tab-icon">◎</span>Threat Intel</button>
+    <button class="tab-btn" data-tab="vulnerability"><span class="tab-icon">◈</span>Vulnerability</button>
+    <button class="tab-btn" data-tab="infrastructure"><span class="tab-icon">⬡</span>Infrastructure</button>
+    <button class="tab-btn" data-tab="network"><span class="tab-icon">◉</span>Network & Perimeter</button>
+    <button class="tab-btn" data-tab="identity"><span class="tab-icon">◐</span>Identity & Access</button>
+    <button class="tab-btn" data-tab="compliance"><span class="tab-icon">▲</span>Compliance & Risk</button>
+  </nav>
+
+  <!-- ══════════════════════════════════════════════
+       TAB 1 — SECURITY POSTURE
+  ═══════════════════════════════════════════════ -->
+  <div class="tab-panel active" id="tab-security-posture">
+
+    <div class="page-title">Security <span>Posture</span></div>
+    <div class="page-sub">OVERALL SECURITY HEALTH · MAY 2025 · REPORTING PERIOD: MTD</div>
+
+    <div class="threat-banner">
+      <div class="tb-dot"></div>
+      <div class="tb-text"><strong>ACTIVE WATCH:</strong> Mobile device patch compliance at 91.2% — below 95% target. Intune remediation push deployed May 14. Security Administrator monitoring daily until resolved.</div>
+      <div class="tb-time">Updated: 15 May 09:32</div>
+    </div>
+
+    <div class="grid g4 sec-space stagger">
+      <div class="threat-card tc-ok">
+        <span class="tc-label">Overall Security Score</span>
+        <div class="tc-value" style="color:var(--ok);">87<span style="font-size:1rem;color:var(--text3);">/100</span></div>
+        <div class="tc-meta">5 of 6 domains meeting targets</div>
+        <div class="tc-trend trend-flat">= Stable vs April</div>
+      </div>
+      <div class="threat-card tc-ok">
+        <span class="tc-label">Patch Compliance</span>
+        <div class="tc-value" style="color:var(--ok);">96.1%</div>
+        <div class="tc-meta">Target: > 95% · Mobile lagging</div>
+        <div class="tc-trend trend-dn">▲ +1.4% vs April</div>
+      </div>
+      <div class="threat-card tc-warn">
+        <span class="tc-label">Critical CVEs (Open)</span>
+        <div class="tc-value" style="color:var(--critical);">0</div>
+        <div class="tc-meta">4 critical CVEs found — all remediated</div>
+        <div class="tc-trend trend-dn">▲ All within 72-hr SLA</div>
+      </div>
+      <div class="threat-card tc-ok">
+        <span class="tc-label">SIEM Alerts (24hr)</span>
+        <div class="tc-value" style="color:var(--medium);">12</div>
+        <div class="tc-meta">0 confirmed incidents · All investigated</div>
+        <div class="tc-trend trend-dn">▼ -8 vs yesterday</div>
+      </div>
+    </div>
+
+    <div class="grid g2 sec-space">
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Security Domain Health</span><span class="panel-badge">MAY 2025</span></div>
+        <div class="panel-body">
+          <div class="t-bar-row">
+            <div class="t-bar-meta"><span class="t-bar-label">MFA Enforcement</span><span class="t-bar-val" style="color:var(--ok);">100%</span></div>
+            <div class="t-track"><div class="t-fill" style="width:100%;background:var(--ok);"></div><div class="t-target-tick" style="left:100%;"></div></div>
+          </div>
+          <div class="t-bar-row">
+            <div class="t-bar-meta"><span class="t-bar-label">Conditional Access Coverage</span><span class="t-bar-val" style="color:var(--ok);">100%</span></div>
+            <div class="t-track"><div class="t-fill" style="width:100%;background:var(--ok);"></div></div>
+          </div>
+          <div class="t-bar-row">
+            <div class="t-bar-meta"><span class="t-bar-label">EDR Coverage</span><span class="t-bar-val" style="color:var(--ok);">100%</span></div>
+            <div class="t-track"><div class="t-fill" style="width:100%;background:var(--ok);"></div></div>
+          </div>
+          <div class="t-bar-row">
+            <div class="t-bar-meta"><span class="t-bar-label">Patch Compliance</span><span class="t-bar-val" style="color:var(--ok);">96.1%</span></div>
+            <div class="t-track"><div class="t-fill" style="width:96.1%;background:var(--ok);"></div><div class="t-target-tick" style="left:95%;"></div></div>
+          </div>
+          <div class="t-bar-row">
+            <div class="t-bar-meta"><span class="t-bar-label">Mobile Patch Compliance</span><span class="t-bar-val" style="color:var(--high);">91.2%</span></div>
+            <div class="t-track"><div class="t-fill" style="width:91.2%;background:var(--high);"></div><div class="t-target-tick" style="left:95%;"></div></div>
+          </div>
+          <div class="t-bar-row">
+            <div class="t-bar-meta"><span class="t-bar-label">SIEM P1 Alert Response (target &lt;2hr)</span><span class="t-bar-val" style="color:var(--ok);">38 min avg</span></div>
+            <div class="t-track"><div class="t-fill" style="width:32%;background:var(--ok);"></div></div>
+          </div>
+          <div class="t-bar-row">
+            <div class="t-bar-meta"><span class="t-bar-label">Phishing Sim Click Rate (target &lt;5%)</span><span class="t-bar-val" style="color:var(--ok);">3.2%</span></div>
+            <div class="t-track"><div class="t-fill" style="width:64%;background:var(--ok);"></div><div class="t-target-tick" style="left:100%;"></div></div>
+          </div>
+          <div class="t-bar-row">
+            <div class="t-bar-meta"><span class="t-bar-label">PAM Session Logging</span><span class="t-bar-val" style="color:var(--ok);">100%</span></div>
+            <div class="t-track"><div class="t-fill" style="width:100%;background:var(--ok);"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Security KPI Summary</span><span class="panel-badge">VS TARGET</span></div>
+        <div class="panel-body">
+          <table class="dt">
+            <thead><tr><th>KPI</th><th>Target</th><th>Actual</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td class="dt-pri">Patch Compliance</td><td class="dt-mono">&gt; 95%</td><td class="dt-mono">96.1%</td><td><span class="sev sev-ok">MET</span></td></tr>
+              <tr><td class="dt-pri">Critical CVE Remediation</td><td class="dt-mono">&lt; 72 hrs</td><td class="dt-mono">31 hrs avg</td><td><span class="sev sev-ok">MET</span></td></tr>
+              <tr><td class="dt-pri">MFA Enrolment</td><td class="dt-mono">100%</td><td class="dt-mono">100%</td><td><span class="sev sev-ok">MET</span></td></tr>
+              <tr><td class="dt-pri">SIEM P1 Response</td><td class="dt-mono">&lt; 2 hrs</td><td class="dt-mono">38 min</td><td><span class="sev sev-ok">MET</span></td></tr>
+              <tr><td class="dt-pri">Phishing Click Rate</td><td class="dt-mono">&lt; 5%</td><td class="dt-mono">3.2%</td><td><span class="sev sev-ok">MET</span></td></tr>
+              <tr><td class="dt-pri">CA Policy Coverage</td><td class="dt-mono">100%</td><td class="dt-mono">100%</td><td><span class="sev sev-ok">MET</span></td></tr>
+              <tr><td class="dt-pri">Mobile Patch Compliance</td><td class="dt-mono">&gt; 95%</td><td class="dt-mono">91.2%</td><td><span class="sev sev-h">WATCH</span></td></tr>
+              <tr><td class="dt-pri">Security Awareness Training</td><td class="dt-mono">Annual</td><td class="dt-mono">Completed Q1</td><td><span class="sev sev-ok">MET</span></td></tr>
+              <tr><td class="dt-pri">DLP Policy Enforcement</td><td class="dt-mono">Active</td><td class="dt-mono">Active</td><td><span class="sev sev-ok">MET</span></td></tr>
+              <tr><td class="dt-pri">3rd Party Security Assessments</td><td class="dt-mono">Annual</td><td class="dt-mono">2 of 8 due Q2</td><td><span class="sev sev-m">IN PROG</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       TAB 2 — THREAT INTEL
+  ═══════════════════════════════════════════════ -->
+  <div class="tab-panel" id="tab-threat-intel">
+
+    <div class="page-title">Threat <span>Intelligence</span></div>
+    <div class="page-sub">SIEM MONITORING · ACTIVE ALERTS · SENTINEL ANALYTICS · MAY 2025</div>
+
+    <div class="grid g4 sec-space stagger">
+      <div class="threat-card tc-high">
+        <span class="tc-label">Active Alerts (24hr)</span>
+        <div class="tc-value" style="color:var(--medium);">12</div>
+        <div class="tc-meta">0 confirmed incidents</div>
+        <div class="tc-trend trend-dn">▼ -8 vs yesterday</div>
+      </div>
+      <div class="threat-card tc-crit">
+        <span class="tc-label">High Severity Alerts (MTD)</span>
+        <div class="tc-value" style="color:var(--high);">12</div>
+        <div class="tc-meta">All investigated · 0 incidents</div>
+        <div class="tc-trend trend-flat">= Within SLA</div>
+      </div>
+      <div class="threat-card tc-ok">
+        <span class="tc-label">Total Alerts (MTD)</span>
+        <div class="tc-value" style="color:var(--text);">1,847</div>
+        <div class="tc-meta">All processed within SLA</div>
+        <div class="tc-trend trend-dn">▼ -12% vs April</div>
+      </div>
+      <div class="threat-card tc-ok">
+        <span class="tc-label">MTTR — Security Alerts</span>
+        <div class="tc-value" style="color:var(--ok);">38m</div>
+        <div class="tc-meta">Target: &lt; 2 hrs</div>
+        <div class="tc-trend trend-dn">▲ Improved vs April</div>
+      </div>
+    </div>
+
+    <div class="grid g21 sec-space">
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Alert Log — May 2025 (High Severity)</span><span class="panel-badge">12 EVENTS</span></div>
+        <div class="panel-body">
+          <div class="alert-item">
+            <div class="alert-left"><div class="dot dot-crit"></div><div class="alert-line"></div></div>
+            <div class="alert-body">
+              <div class="alert-time">May 6, 10:14 · INC-4821 · Azure Sentinel · Rule: Anomalous Login</div>
+              <div class="alert-title"><span class="sev sev-h" style="margin-right:0.4rem;">HIGH</span>Impossible Travel — Executive Account</div>
+              <div class="alert-desc">Sign-in from Johannesburg then Dubai within 42 minutes. MFA challenge issued automatically. User confirmed via call — legitimate travel. Alert closed. CA policy updated to mark Dubai as trusted location for this user group.</div>
+            </div>
+          </div>
+          <div class="alert-item">
+            <div class="alert-left"><div class="dot dot-crit"></div><div class="alert-line"></div></div>
+            <div class="alert-body">
+              <div class="alert-time">May 7, 08:32 · Sentinel · Rule: Mass Download</div>
+              <div class="alert-title"><span class="sev sev-h" style="margin-right:0.4rem;">HIGH</span>Anomalous SharePoint Download — 2.4GB in 8 minutes</div>
+              <div class="alert-desc">User downloading large volume of files from project SharePoint. Confirmed with manager — legitimate project handover before leave. DLP log reviewed. No data exfiltration path identified. Closed as false positive. Known Error KE-0019 raised for similar alerts.</div>
+            </div>
+          </div>
+          <div class="alert-item">
+            <div class="alert-left"><div class="dot dot-warn"></div><div class="alert-line"></div></div>
+            <div class="alert-body">
+              <div class="alert-time">May 9, 14:02 · EDR · Rule: Suspicious Process</div>
+              <div class="alert-title"><span class="sev sev-h" style="margin-right:0.4rem;">HIGH</span>EDR: Malicious Script Execution Blocked — JHB-LPT-0612</div>
+              <div class="alert-desc">EDR detected and quarantined a PowerShell-based loader dropped via phishing email attachment. Device isolated for 2hrs. Full scan clean. User re-enabled post-validation. Phishing email origin traced to external sender — Exchange Online block rule applied. User referred for retraining.</div>
+            </div>
+          </div>
+          <div class="alert-item">
+            <div class="alert-left"><div class="dot dot-warn"></div><div class="alert-line"></div></div>
+            <div class="alert-body">
+              <div class="alert-time">May 13, 09:18 · Sentinel · Rule: Brute Force</div>
+              <div class="alert-title"><span class="sev sev-h" style="margin-right:0.4rem;">HIGH</span>Brute Force Attempt — Service Account (58 failed logins)</div>
+              <div class="alert-desc">58 failed login attempts against service account from external IP (Russia-attributed netblock). Account auto-locked by Entra ID after threshold. IP blocked at Fortinet perimeter. No access achieved. Problem record raised to review service account MFA exemption policy.</div>
+            </div>
+          </div>
+          <div class="alert-item">
+            <div class="alert-left"><div class="dot dot-ok"></div><div class="alert-line"></div></div>
+            <div class="alert-body">
+              <div class="alert-time">May 19, 15:44 · Sentinel · Rule: Privileged Escalation</div>
+              <div class="alert-title"><span class="sev sev-m" style="margin-right:0.4rem;">MEDIUM</span>Privileged Role Assignment — Outside PAM</div>
+              <div class="alert-desc">Global Admin role temporarily assigned outside PAM workflow. Investigated — approved emergency access during P1 INC-4947 (AD Connect failure). IT Manager had authorised verbally; assignment logged retrospectively. Process gap identified — CAB emergency change template updated to include PAM reference.</div>
+            </div>
+          </div>
+          <div class="alert-item">
+            <div class="alert-left"><div class="dot dot-ok"></div></div>
+            <div class="alert-body">
+              <div class="alert-time">May 2025 · Remaining 7 high alerts</div>
+              <div class="alert-title"><span class="sev sev-ok" style="margin-right:0.4rem;">CLOSED</span>All remaining: Anomalous sign-ins (3), DLP false positives (2), Network scan (1), Expired cert warning (1)</div>
+              <div class="alert-desc">All investigated and closed as false positives or authorised activity within SLA. No confirmed security incidents in May 2025.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:1rem;">
+        <div class="panel">
+          <div class="panel-head"><span class="panel-title">Alert Breakdown by Type</span><span class="panel-badge">MTD</span></div>
+          <div class="panel-body">
+            <div class="mm"><span class="mm-label">Impossible Travel</span><span class="mm-val">4 · <span style="color:var(--ok);">All FP</span></span></div>
+            <div class="mm"><span class="mm-label">Anomalous Sign-in</span><span class="mm-val">3 · <span style="color:var(--ok);">All Verified</span></span></div>
+            <div class="mm"><span class="mm-label">EDR Threat Detected</span><span class="mm-val">2 · <span style="color:var(--ok);">Both Quarantined</span></span></div>
+            <div class="mm"><span class="mm-label">Brute Force Attempts</span><span class="mm-val">2 · <span style="color:var(--ok);">Both Blocked</span></span></div>
+            <div class="mm"><span class="mm-label">Privileged Escalation</span><span class="mm-val">1 · <span style="color:var(--ok);">Authorised</span></span></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span class="panel-title">Threat Environment</span><span class="panel-badge">CONTEXTUAL</span></div>
+          <div class="panel-body">
+            <div class="callout co-h">
+              <div class="callout-head">Elevated — Ransomware Campaigns</div>
+              <div class="callout-body">CERT-ZA advisory: ongoing ransomware campaigns targeting South African professional services firms. ACG's EDR and immutable backup posture assessed as adequate. IR playbook reviewed May 1.</div>
+            </div>
+            <div class="callout co-m">
+              <div class="callout-head">Watch — BEC / Phishing</div>
+              <div class="callout-body">Business Email Compromise campaigns active in the region. Anti-phishing rules updated in Exchange Online May 2. DMARC enforcement confirmed. May phishing sim click rate 3.2%.</div>
+            </div>
+            <div class="callout co-l">
+              <div class="callout-head">Stable — Nation-State Threats</div>
+              <div class="callout-body">No specific nation-state indicators targeting ACG sector identified. Brute force source IPs logged and blocked at perimeter. Threat intelligence feeds active via Sentinel.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       TAB 3 — VULNERABILITY
+  ═══════════════════════════════════════════════ -->
+  <div class="tab-panel" id="tab-vulnerability">
+
+    <div class="page-title">Vulnerability <span>Management</span></div>
+    <div class="page-sub">CVE TRACKING · PATCH COMPLIANCE · REMEDIATION SLA · MAY 2025</div>
+
+    <div class="grid g4 sec-space stagger">
+      <div class="threat-card tc-ok">
+        <span class="tc-label">Critical CVEs Open</span>
+        <div class="tc-value" style="color:var(--ok);">0</div>
+        <div class="tc-meta">4 found in May — all remediated</div>
+        <div class="tc-trend trend-dn">▲ 100% within 72-hr SLA</div>
+      </div>
+      <div class="threat-card tc-warn">
+        <span class="tc-label">High CVEs Open</span>
+        <div class="tc-value" style="color:var(--high);">7</div>
+        <div class="tc-meta">All within 14-day remediation window</div>
+        <div class="tc-trend trend-flat">= 2 new this week</div>
+      </div>
+      <div class="threat-card tc-ok">
+        <span class="tc-label">Patch Compliance (All)</span>
+        <div class="tc-value" style="color:var(--ok);">96.1%</div>
+        <div class="tc-meta">Target: &gt; 95%</div>
+        <div class="tc-trend trend-dn">▲ +1.4% vs April</div>
+      </div>
+      <div class="threat-card tc-ok">
+        <span class="tc-label">Avg CVE Remediation Time</span>
+        <div class="tc-value" style="color:var(--ok);">31h</div>
+        <div class="tc-meta">Critical target: &lt; 72 hrs</div>
+        <div class="tc-trend trend-dn">▲ -9hr vs April</div>
+      </div>
+    </div>
+
+    <div class="grid g2 sec-space">
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">CVE Register — Open Items</span><span class="panel-badge">7 HIGH · 0 CRITICAL</span></div>
+        <div class="panel-body">
+          <table class="dt">
+            <thead><tr><th>CVE ID</th><th>CVSS</th><th>Severity</th><th>Affected Asset</th><th>Due Date</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr>
+                <td class="dt-mono">CVE-2025-23891</td>
+                <td><div class="cvss-score" style="background:rgba(255,122,26,0.2);color:var(--high);">8.4</div></td>
+                <td><span class="sev sev-h">HIGH</span></td>
+                <td class="dt-pri">Windows 11 (89 laptops)</td>
+                <td class="dt-mono">May 28</td>
+                <td><span class="sev sev-m">IN PROGRESS</span></td>
+              </tr>
+              <tr>
+                <td class="dt-mono">CVE-2025-22014</td>
+                <td><div class="cvss-score" style="background:rgba(255,122,26,0.2);color:var(--high);">7.8</div></td>
+                <td><span class="sev sev-h">HIGH</span></td>
+                <td class="dt-pri">Azure AD Connect Agent</td>
+                <td class="dt-mono">Jun 2</td>
+                <td><span class="sev sev-i">RFC RAISED</span></td>
+              </tr>
+              <tr>
+                <td class="dt-mono">CVE-2025-19876</td>
+                <td><div class="cvss-score" style="background:rgba(255,122,26,0.2);color:var(--high);">7.5</div></td>
+                <td><span class="sev sev-h">HIGH</span></td>
+                <td class="dt-pri">Fortinet FortiOS (3 sites)</td>
+                <td class="dt-mono">May 26</td>
+                <td><span class="sev sev-m">IN PROGRESS</span></td>
+              </tr>
+              <tr>
+                <td class="dt-mono">CVE-2025-18423</td>
+                <td><div class="cvss-score" style="background:rgba(255,122,26,0.2);color:var(--high);">7.3</div></td>
+                <td><span class="sev sev-h">HIGH</span></td>
+                <td class="dt-pri">iOS (53 mobile devices)</td>
+                <td class="dt-mono">Jun 5</td>
+                <td><span class="sev sev-m">IN PROGRESS</span></td>
+              </tr>
+              <tr>
+                <td class="dt-mono">CVE-2025-17002</td>
+                <td><div class="cvss-score" style="background:rgba(255,122,26,0.2);color:var(--high);">7.1</div></td>
+                <td><span class="sev sev-h">HIGH</span></td>
+                <td class="dt-pri">VMware ESXi (2 hosts)</td>
+                <td class="dt-mono">Jun 8</td>
+                <td><span class="sev sev-i">SCHEDULED</span></td>
+              </tr>
+              <tr>
+                <td class="dt-mono">CVE-2025-15441</td>
+                <td><div class="cvss-score" style="background:rgba(255,122,26,0.2);color:var(--high);">7.0</div></td>
+                <td><span class="sev sev-h">HIGH</span></td>
+                <td class="dt-pri">Cisco IOS XE (CPT switch)</td>
+                <td class="dt-mono">Jun 10</td>
+                <td><span class="sev sev-i">SCHEDULED</span></td>
+              </tr>
+              <tr>
+                <td class="dt-mono">CVE-2025-14229</td>
+                <td><div class="cvss-score" style="background:rgba(255,122,26,0.2);color:var(--high);">7.0</div></td>
+                <td><span class="sev sev-h">HIGH</span></td>
+                <td class="dt-pri">PaperCut NG (print server)</td>
+                <td class="dt-mono">Jun 12</td>
+                <td><span class="sev sev-i">PLANNED</span></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="divider"></div>
+          <div style="font-family:var(--mono);font-size:0.62rem;color:var(--text3);">
+            4 Critical CVEs remediated this month: CVE-2025-21234 (CVSS 9.1), CVE-2025-20887 (CVSS 9.0), CVE-2025-19102 (CVSS 8.8), CVE-2025-17834 (CVSS 8.5) — all within 72-hour SLA.
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:1rem;">
+        <div class="panel">
+          <div class="panel-head"><span class="panel-title">Patch Compliance by Platform</span><span class="panel-badge">MAY 2025</span></div>
+          <div class="panel-body">
+            <div class="t-bar-row">
+              <div class="t-bar-meta"><span class="t-bar-label">Windows 11 Laptops (2,800)</span><span class="t-bar-val" style="color:var(--ok);">96.8%</span></div>
+              <div class="t-track"><div class="t-fill" style="width:96.8%;background:var(--ok);"></div><div class="t-target-tick" style="left:95%;"></div></div>
+            </div>
+            <div class="t-bar-row">
+              <div class="t-bar-meta"><span class="t-bar-label">Windows Server 2022 (120 VMs)</span><span class="t-bar-val" style="color:var(--ok);">98.3%</span></div>
+              <div class="t-track"><div class="t-fill" style="width:98.3%;background:var(--ok);"></div><div class="t-target-tick" style="left:95%;"></div></div>
+            </div>
+            <div class="t-bar-row">
+              <div class="t-bar-meta"><span class="t-bar-label">iOS/Android Mobile (600)</span><span class="t-bar-val" style="color:var(--high);">91.2%</span></div>
+              <div class="t-track"><div class="t-fill" style="width:91.2%;background:var(--high);"></div><div class="t-target-tick" style="left:95%;"></div></div>
+            </div>
+            <div class="t-bar-row">
+              <div class="t-bar-meta"><span class="t-bar-label">Fortinet/Cisco Network (All)</span><span class="t-bar-val" style="color:var(--ok);">100%</span></div>
+              <div class="t-track"><div class="t-fill" style="width:100%;background:var(--ok);"></div></div>
+            </div>
+            <div class="t-bar-row">
+              <div class="t-bar-meta"><span class="t-bar-label">Meeting Room Systems (400)</span><span class="t-bar-val" style="color:var(--ok);">100%</span></div>
+              <div class="t-track"><div class="t-fill" style="width:100%;background:var(--ok);"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><span class="panel-title">Patch Timeline — May 2025</span><span class="panel-badge">ACTIVITY LOG</span></div>
+          <div class="panel-body">
+            <ul class="patch-tl">
+              <li class="ptl-item">
+                <div class="ptl-left"><div class="ptl-dot" style="border-color:var(--critical);background:rgba(255,59,59,0.2);"></div><div class="ptl-line"></div></div>
+                <div class="ptl-body">
+                  <div class="ptl-date">May 2 — Emergency Patch</div>
+                  <div class="ptl-title">CVE-2025-21234 CVSS 9.1 — Windows Zero-Day</div>
+                  <div class="ptl-desc">Emergency out-of-band patch via Intune. 2,800 laptops patched in 18 hrs. 99.2% compliance within 72-hr SLA. Remaining devices patched May 4.</div>
+                </div>
+              </li>
+              <li class="ptl-item">
+                <div class="ptl-left"><div class="ptl-dot" style="border-color:var(--ok);background:rgba(76,175,130,0.2);"></div><div class="ptl-line"></div></div>
+                <div class="ptl-body">
+                  <div class="ptl-date">May 14 — Monthly Patch Tuesday</div>
+                  <div class="ptl-title">Standard Monthly Patch Cycle — Windows, Server, M365</div>
+                  <div class="ptl-desc">WSUS and Intune rollout. 96.8% laptop compliance achieved within 48 hrs. 2 servers deferred to Jun 1 maintenance window. Fortinet firmware updated same day.</div>
+                </div>
+              </li>
+              <li class="ptl-item">
+                <div class="ptl-left"><div class="ptl-dot" style="border-color:var(--high);background:rgba(255,122,26,0.2);"></div></div>
+                <div class="ptl-body">
+                  <div class="ptl-date">May 14 — Mobile Push (Ongoing)</div>
+                  <div class="ptl-title">iOS Patch Push — 600 Enrolled Devices</div>
+                  <div class="ptl-desc">Intune managed update policy push. 91.2% compliant by May 15. 53 devices non-compliant — Conditional Access notification sent to users. Target: 95%+ by May 20.</div>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       TAB 4 — INFRASTRUCTURE
+  ═══════════════════════════════════════════════ -->
+  <div class="tab-panel" id="tab-infrastructure">
+
+    <div class="page-title">Infrastructure <span>Status</span></div>
+    <div class="page-sub">SERVER ESTATE · AZURE · BACKUP · DR READINESS · MAY 2025</div>
+
+    <div class="grid g4 sec-space stagger">
+      <div class="threat-card tc-ok">
+        <span class="tc-label">VM Estate Health</span>
+        <div class="tc-value" style="color:var(--ok);">120/120</div>
+        <div class="tc-meta">All VMs healthy — ASR active</div>
+        <div class="tc-trend trend-flat">= No events this month</div>
+      </div>
+      <div class="threat-card tc-ok">
+        <span class="tc-label">Backup Success Rate</span>
+        <div class="tc-value" style="color:var(--ok);">99.6%</div>
+        <div class="tc-meta">2 failures — both remediated</div>
+        <div class="tc-trend trend-dn">▲ +0.3% vs April</div>
+      </div>
+      <div class="threat-card tc-ok">
+        <span class="tc-label">ASR Replication Lag</span>
+        <div class="tc-value" style="color:var(--ok);">4.2m</div>
+        <div class="tc-meta">Target: &lt; 15 min · RPO ✓</div>
+        <div class="tc-trend trend-dn">▲ Stable · No threshold breaches</div>
+      </div>
+      <div class="threat-card tc-warn">
+        <span class="tc-label">VMware RAM Utilisation</span>
+        <div class="tc-value" style="color:var(--medium);">76%</div>
+        <div class="tc-meta">Alert at 80% — 4% headroom</div>
+        <div class="tc-trend trend-up">▲ +4% vs April — MONITOR</div>
+      </div>
+    </div>
+
+    <div class="grid g2 sec-space">
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Capacity Utilisation</span><span class="panel-badge">LIVE</span></div>
+        <div class="panel-body">
+          <div class="cap-row">
+            <div class="cap-meta"><span class="cap-label">VMware CPU — All Hosts</span><span class="cap-val" style="color:var(--ok);">68%</span></div>
+            <div class="cap-track"><div class="cap-fill" style="width:68%;background:linear-gradient(90deg,var(--ok),#5ECFA0);"></div><div class="cap-tick" style="left:80%;"></div></div>
+          </div>
+          <div class="cap-row">
+            <div class="cap-meta"><span class="cap-label">VMware RAM — All Hosts</span><span class="cap-val" style="color:var(--medium);">76%</span></div>
+            <div class="cap-track"><div class="cap-fill" style="width:76%;background:linear-gradient(90deg,var(--medium),#FFD466);"></div><div class="cap-tick" style="left:80%;"></div></div>
+          </div>
+          <div class="cap-row">
+            <div class="cap-meta"><span class="cap-label">SAN Storage (Used)</span><span class="cap-val" style="color:var(--ok);">62%</span></div>
+            <div class="cap-track"><div class="cap-fill" style="width:62%;background:linear-gradient(90deg,var(--ok),#5ECFA0);"></div><div class="cap-tick" style="left:80%;"></div></div>
+          </div>
+          <div class="cap-row">
+            <div class="cap-meta"><span class="cap-label">Azure Backup Vault</span><span class="cap-val" style="color:var(--ok);">54%</span></div>
+            <div class="cap-track"><div class="cap-fill" style="width:54%;background:linear-gradient(90deg,var(--info),#7AB8FF);"></div><div class="cap-tick" style="left:80%;"></div></div>
+          </div>
+          <div class="cap-row">
+            <div class="cap-meta"><span class="cap-label">Azure ASR Replication Lag (avg)</span><span class="cap-val" style="color:var(--ok);">4.2 min</span></div>
+            <div class="cap-track"><div class="cap-fill" style="width:28%;background:linear-gradient(90deg,var(--ok),#5ECFA0);"></div><div class="cap-tick" style="left:100%;"></div></div>
+          </div>
+          <div class="divider"></div>
+          <div style="font-family:var(--mono);font-size:0.62rem;color:var(--text3);">Thresholds: Alert ≥ 80% · Action ≥ 90% · Tick line = alert threshold</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">DR & Recovery Status</span><span class="panel-badge">RTO 4HR · RPO 30MIN</span></div>
+        <div class="panel-body">
+          <div class="callout co-l">
+            <div class="callout-head">Q1 ASR Failover Test — PASSED (March 2025)</div>
+            <div class="callout-body">RTO achieved: 3hr 12min (target: 4 hrs). RPO achieved: 8 min (target: 30 min). All 120 Tier 1 VMs recovered. 2 findings raised — both remediated before May report.</div>
+          </div>
+          <div class="callout co-i">
+            <div class="callout-head">Next Tests Scheduled</div>
+            <div class="callout-body">Q2 Network Failover Test: June 2025 · Q2 UPS Load Test: June 2025 · Annual BCP Exercise: November 2025</div>
+          </div>
+          <div class="mm"><span class="mm-label">Backup jobs executed (MTD)</span><span class="mm-val">1,488</span></div>
+          <div class="mm"><span class="mm-label">Backup failures (MTD)</span><span class="mm-val" style="color:var(--ok);">2 (remediated same day)</span></div>
+          <div class="mm"><span class="mm-label">Last restore test</span><span class="mm-val" style="color:var(--ok);">May 8 · 1hr 42min</span></div>
+          <div class="mm"><span class="mm-label">Hyper-V failover health</span><span class="mm-val" style="color:var(--ok);">Healthy · Ready</span></div>
+          <div class="mm"><span class="mm-label">Azure region (primary)</span><span class="mm-val">SA North — Operational</span></div>
+          <div class="mm"><span class="mm-label">Azure region (secondary)</span><span class="mm-val">SA West — Standby ✓</span></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       TAB 5 — NETWORK & PERIMETER
+  ═══════════════════════════════════════════════ -->
+  <div class="tab-panel" id="tab-network">
+
+    <div class="page-title">Network & <span>Perimeter</span></div>
+    <div class="page-sub">SD-WAN · FIREWALL · CONNECTIVITY · ISP PERFORMANCE · MAY 2025</div>
+
+    <div class="grid g4 sec-space stagger">
+      <div class="threat-card tc-ok">
+        <span class="tc-label">Overall Network Availability</span>
+        <div class="tc-value" style="color:var(--ok);">99.94%</div>
+        <div class="tc-meta">Target: &gt; 99.9%</div>
+        <div class="tc-trend trend-dn">▲ 0 SD-WAN failover events</div>
+      </div>
+      <div class="threat-card tc-ok">
+        <span class="tc-label">Firewall Ruleset</span>
+        <div class="tc-value" style="color:var(--ok);">Current</div>
+        <div class="tc-meta">Last audit: Q4 2024</div>
+        <div class="tc-trend trend-flat">= Q2 review due Jun 2025</div>
+      </div>
+      <div class="threat-card tc-warn">
+        <span class="tc-label">London ISP Uptime</span>
+        <div class="tc-value" style="color:var(--medium);">99.89%</div>
+        <div class="tc-meta">1 outage event · 12 minutes</div>
+        <div class="tc-trend trend-up">▲ Vendor ticket open</div>
+      </div>
+      <div class="threat-card tc-ok">
+        <span class="tc-label">Fortinet Firmware</span>
+        <div class="tc-value" style="color:var(--ok);">Current</div>
+        <div class="tc-meta">Updated May 14</div>
+        <div class="tc-trend trend-dn">▲ CVE-2025-19876 resolved</div>
+      </div>
+    </div>
+
+    <div class="grid g2 sec-space">
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Office Connectivity Status</span><span class="panel-badge">ALL 12 OFFICES</span></div>
+        <div class="panel-body">
+          <div class="topo-row">
+            <div class="topo-icon" style="background:rgba(76,175,130,0.12);">🏢</div>
+            <div><div class="topo-name">Johannesburg HQ</div><div class="topo-sub">Primary + Secondary ISP · SD-WAN Active</div></div>
+            <div class="topo-status"><div class="dot dot-ok"></div><span class="sev sev-ok">HEALTHY</span><span class="topo-uptime">100%</span></div>
+          </div>
+          <div class="topo-row">
+            <div class="topo-icon" style="background:rgba(76,175,130,0.12);">🏢</div>
+            <div><div class="topo-name">Cape Town</div><div class="topo-sub">Primary + Secondary ISP · SD-WAN Active</div></div>
+            <div class="topo-status"><div class="dot dot-ok"></div><span class="sev sev-ok">HEALTHY</span><span class="topo-uptime">99.98%</span></div>
+          </div>
+          <div class="topo-row">
+            <div class="topo-icon" style="background:rgba(76,175,130,0.12);">🏢</div>
+            <div><div class="topo-name">Durban</div><div class="topo-sub">Primary + Secondary ISP · SD-WAN Active</div></div>
+            <div class="topo-status"><div class="dot dot-ok"></div><span class="sev sev-ok">HEALTHY</span><span class="topo-uptime">99.94%</span></div>
+          </div>
+          <div class="topo-row">
+            <div class="topo-icon" style="background:rgba(76,175,130,0.12);">🏢</div>
+            <div><div class="topo-name">Pretoria</div><div class="topo-sub">Primary + Secondary ISP · SD-WAN Active</div></div>
+            <div class="topo-status"><div class="dot dot-ok"></div><span class="sev sev-ok">HEALTHY</span><span class="topo-uptime">100%</span></div>
+          </div>
+          <div class="topo-row">
+            <div class="topo-icon" style="background:rgba(255,184,0,0.12);">✈</div>
+            <div><div class="topo-name">London Satellite</div><div class="topo-sub">Primary ISP · 12-min outage May 8 · Vendor ticket open</div></div>
+            <div class="topo-status"><div class="dot dot-warn"></div><span class="sev sev-m">MONITOR</span><span class="topo-uptime">99.89%</span></div>
+          </div>
+          <div class="topo-row">
+            <div class="topo-icon" style="background:rgba(76,175,130,0.12);">✈</div>
+            <div><div class="topo-name">Dubai Support</div><div class="topo-sub">Primary ISP · SD-WAN Active</div></div>
+            <div class="topo-status"><div class="dot dot-ok"></div><span class="sev sev-ok">HEALTHY</span><span class="topo-uptime">100%</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Perimeter Security Controls</span><span class="panel-badge">MAY 2025</span></div>
+        <div class="panel-body">
+          <div class="mm"><span class="mm-label">Fortinet firewall rules active</span><span class="mm-val">2,847</span></div>
+          <div class="mm"><span class="mm-label">Firewall blocks (MTD)</span><span class="mm-val">148,402</span></div>
+          <div class="mm"><span class="mm-label">Top blocked source (country)</span><span class="mm-val" style="color:var(--medium);">Russia (38%) · China (22%)</span></div>
+          <div class="mm"><span class="mm-label">Brute force blocks</span><span class="mm-val">4,812</span></div>
+          <div class="mm"><span class="mm-label">Rogue AP detections</span><span class="mm-val" style="color:var(--ok);">0</span></div>
+          <div class="mm"><span class="mm-label">VPN sessions (avg daily)</span><span class="mm-val">892</span></div>
+          <div class="mm"><span class="mm-label">Split-tunnelling status</span><span class="mm-val" style="color:var(--ok);">Disabled — All offices</span></div>
+          <div class="mm"><span class="mm-label">Wi-Fi (802.1X) coverage</span><span class="mm-val" style="color:var(--ok);">100% — All SA offices</span></div>
+          <div class="mm"><span class="mm-label">Guest VLAN segregated</span><span class="mm-val" style="color:var(--ok);">Yes — All sites</span></div>
+          <div class="mm"><span class="mm-label">Firmware audit status</span><span class="mm-val" style="color:var(--ok);">Current — Updated May 14</span></div>
+          <div class="divider"></div>
+          <div class="callout co-m">
+            <div class="callout-head">London ISP SLA Monitoring</div>
+            <div class="callout-body">99.89% MTD vs 99.9% contractual target. 1 event (12 min). Vendor ticket LDN-2025-0094 open. IT Manager monitoring. If May closes below 99.9% — SLA breach credit to be claimed and performance review initiated.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       TAB 6 — IDENTITY & ACCESS
+  ═══════════════════════════════════════════════ -->
+  <div class="tab-panel" id="tab-identity">
+
+    <div class="page-title">Identity & <span>Access</span></div>
+    <div class="page-sub">ENTRA ID · MFA · CONDITIONAL ACCESS · PAM · JML · MAY 2025</div>
+
+    <div class="grid g4 sec-space stagger">
+      <div class="threat-card tc-ok">
+        <span class="tc-label">MFA Enrolment</span>
+        <div class="tc-value" style="color:var(--ok);">100%</div>
+        <div class="tc-meta">3,200 / 3,200 users</div>
+        <div class="tc-trend trend-flat">= Maintained</div>
+      </div>
+      <div class="threat-card tc-ok">
+        <span class="tc-label">Conditional Access Coverage</span>
+        <div class="tc-value" style="color:var(--ok);">100%</div>
+        <div class="tc-meta">All managed users + devices</div>
+        <div class="tc-trend trend-flat">= Stable</div>
+      </div>
+      <div class="threat-card tc-ok">
+        <span class="tc-label">Leavers — Account Deactivation</span>
+        <div class="tc-value" style="color:var(--ok);">100%</div>
+        <div class="tc-meta">Same-day deactivation — 29 leavers</div>
+        <div class="tc-trend trend-flat">= Target maintained</div>
+      </div>
+      <div class="threat-card tc-ok">
+        <span class="tc-label">PAM Sessions Logged</span>
+        <div class="tc-value" style="color:var(--text);">847</div>
+        <div class="tc-meta">100% logged and auditable</div>
+        <div class="tc-trend trend-flat">= All reviewed</div>
+      </div>
+    </div>
+
+    <div class="grid g2 sec-space">
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Identity Security Controls</span><span class="panel-badge">ENTRA ID · MAY 2025</span></div>
+        <div class="panel-body">
+          <div class="t-bar-row">
+            <div class="t-bar-meta"><span class="t-bar-label">MFA Enrolment (all users)</span><span class="t-bar-val" style="color:var(--ok);">100%</span></div>
+            <div class="t-track"><div class="t-fill" style="width:100%;background:var(--ok);"></div></div>
+          </div>
+          <div class="t-bar-row">
+            <div class="t-bar-meta"><span class="t-bar-label">Conditional Access Policy Coverage</span><span class="t-bar-val" style="color:var(--ok);">100%</span></div>
+            <div class="t-track"><div class="t-fill" style="width:100%;background:var(--ok);"></div></div>
+          </div>
+          <div class="t-bar-row">
+            <div class="t-bar-meta"><span class="t-bar-label">Privileged Account MFA</span><span class="t-bar-val" style="color:var(--ok);">100%</span></div>
+            <div class="t-track"><div class="t-fill" style="width:100%;background:var(--ok);"></div></div>
+          </div>
+          <div class="t-bar-row">
+            <div class="t-bar-meta"><span class="t-bar-label">Leaver accounts deactivated (same day)</span><span class="t-bar-val" style="color:var(--ok);">100%</span></div>
+            <div class="t-track"><div class="t-fill" style="width:100%;background:var(--ok);"></div></div>
+          </div>
+          <div class="t-bar-row">
+            <div class="t-bar-meta"><span class="t-bar-label">Stale account review (> 90 days inactive)</span><span class="t-bar-val" style="color:var(--medium);">Q2 review pending</span></div>
+            <div class="t-track"><div class="t-fill" style="width:60%;background:var(--medium);"></div></div>
+          </div>
+          <div class="t-bar-row">
+            <div class="t-bar-meta"><span class="t-bar-label">Guest account review (quarterly)</span><span class="t-bar-val" style="color:var(--medium);">Due Jun 2025</span></div>
+            <div class="t-track"><div class="t-fill" style="width:60%;background:var(--medium);"></div></div>
+          </div>
+          <div class="t-bar-row">
+            <div class="t-bar-meta"><span class="t-bar-label">Break-glass accounts tested</span><span class="t-bar-val" style="color:var(--ok);">May 19 — INC-4947</span></div>
+            <div class="t-track"><div class="t-fill" style="width:100%;background:var(--ok);"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">JML Process — May 2025</span><span class="panel-badge">JOINERS · MOVERS · LEAVERS</span></div>
+        <div class="panel-body">
+          <div class="grid g3" style="margin-bottom:1rem;gap:0.6rem;">
+            <div style="text-align:center;padding:0.8rem;background:rgba(255,255,255,0.02);border:1px solid var(--border2);border-radius:var(--r);">
+              <div style="font-size:0.58rem;color:var(--text3);letter-spacing:0.1em;margin-bottom:0.3rem;">JOINERS</div>
+              <div style="font-family:var(--head);font-size:1.6rem;font-weight:700;color:var(--ok);">34</div>
+              <div style="font-size:0.6rem;color:var(--text3);">Avg: 3.2 hrs</div>
+            </div>
+            <div style="text-align:center;padding:0.8rem;background:rgba(255,255,255,0.02);border:1px solid var(--border2);border-radius:var(--r);">
+              <div style="font-size:0.58rem;color:var(--text3);letter-spacing:0.1em;margin-bottom:0.3rem;">MOVERS</div>
+              <div style="font-family:var(--head);font-size:1.6rem;font-weight:700;color:var(--info);">18</div>
+              <div style="font-size:0.6rem;color:var(--text3);">All same day</div>
+            </div>
+            <div style="text-align:center;padding:0.8rem;background:rgba(255,255,255,0.02);border:1px solid var(--border2);border-radius:var(--r);">
+              <div style="font-size:0.58rem;color:var(--text3);letter-spacing:0.1em;margin-bottom:0.3rem;">LEAVERS</div>
+              <div style="font-family:var(--head);font-size:1.6rem;font-weight:700;color:var(--critical);">29</div>
+              <div style="font-size:0.6rem;color:var(--text3);">100% deactivated</div>
+            </div>
+          </div>
+          <div class="mm"><span class="mm-label">Licence reclaim (leavers)</span><span class="mm-val" style="color:var(--ok);">27 licences · avg 4.2 hrs</span></div>
+          <div class="mm"><span class="mm-label">Joiner provisioning SLA (target: 4 hrs)</span><span class="mm-val" style="color:var(--ok);">3.2 hrs avg ✓</span></div>
+          <div class="mm"><span class="mm-label">Leaver same-day deactivation</span><span class="mm-val" style="color:var(--ok);">100% ✓</span></div>
+          <div class="mm"><span class="mm-label">HR system trigger integration</span><span class="mm-val" style="color:var(--medium);">Manual (automation CSI-002 Q3)</span></div>
+          <div class="mm"><span class="mm-label">Access rights Q2 review</span><span class="mm-val">Scheduled Jun 2025</span></div>
+          <div class="mm"><span class="mm-label">Privileged access review</span><span class="mm-val">Scheduled Jun 2025</span></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       TAB 7 — COMPLIANCE & RISK
+  ═══════════════════════════════════════════════ -->
+  <div class="tab-panel" id="tab-compliance">
+
+    <div class="page-title">Compliance & <span>Risk</span></div>
+    <div class="page-sub">ISO 27001 · POPIA · RISK REGISTER · AUDIT STATUS · MAY 2025</div>
+
+    <div class="grid g4 sec-space stagger">
+      <div class="threat-card tc-ok">
+        <span class="tc-label">ISO 27001 Alignment</span>
+        <div class="tc-value" style="color:var(--ok);">87%</div>
+        <div class="tc-meta">Gap assessment Q1 2025</div>
+        <div class="tc-trend trend-dn">▲ +4% vs Q4 2024</div>
+      </div>
+      <div class="threat-card tc-warn">
+        <span class="tc-label">POPIA Compliance Status</span>
+        <div class="tc-value" style="color:var(--ok);">Compliant</div>
+        <div class="tc-meta">No breaches reported 2025</div>
+        <div class="tc-trend trend-flat">= DPA review Q2 due</div>
+      </div>
+      <div class="threat-card tc-high">
+        <span class="tc-label">High Risks (Score ≥ 12)</span>
+        <div class="tc-value" style="color:var(--high);">3</div>
+        <div class="tc-meta">All with active treatment plans</div>
+        <div class="tc-trend trend-flat">= Same as April</div>
+      </div>
+      <div class="threat-card tc-ok">
+        <span class="tc-label">3rd Party Assessments</span>
+        <div class="tc-value" style="color:var(--medium);">2/8</div>
+        <div class="tc-meta">6 remaining — Q2/Q3 programme</div>
+        <div class="tc-trend trend-flat">= On schedule</div>
+      </div>
+    </div>
+
+    <div class="grid g2 sec-space">
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">ISO 27001 Control Compliance</span><span class="panel-badge">GAP ASSESSMENT Q1 2025</span></div>
+        <div class="panel-body">
+          <div class="ring-grid" style="margin-bottom:1rem;">
+            <div class="ring-item">
+              <div class="ring-wrap">
+                <svg class="ring-svg-abs" viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" class="ring-track"/><circle cx="36" cy="36" r="30" class="ring-fill-el" stroke="var(--ok)" stroke-dasharray="188.5" stroke-dashoffset="22.6" id="r1"/></svg>
+                <div class="ring-center"><span class="ring-pct" style="color:var(--ok);">88%</span></div>
+              </div>
+              <span class="ring-name">Information Security Policies</span>
+            </div>
+            <div class="ring-item">
+              <div class="ring-wrap">
+                <svg class="ring-svg-abs" viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" class="ring-track"/><circle cx="36" cy="36" r="30" class="ring-fill-el" stroke="var(--ok)" stroke-dasharray="188.5" stroke-dashoffset="37.7" id="r2"/></svg>
+                <div class="ring-center"><span class="ring-pct" style="color:var(--ok);">80%</span></div>
+              </div>
+              <span class="ring-name">Access Control</span>
+            </div>
+            <div class="ring-item">
+              <div class="ring-wrap">
+                <svg class="ring-svg-abs" viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" class="ring-track"/><circle cx="36" cy="36" r="30" class="ring-fill-el" stroke="var(--ok)" stroke-dasharray="188.5" stroke-dashoffset="15.1" id="r3"/></svg>
+                <div class="ring-center"><span class="ring-pct" style="color:var(--ok);">92%</span></div>
+              </div>
+              <span class="ring-name">Cryptography & Encryption</span>
+            </div>
+            <div class="ring-item">
+              <div class="ring-wrap">
+                <svg class="ring-svg-abs" viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" class="ring-track"/><circle cx="36" cy="36" r="30" class="ring-fill-el" stroke="var(--medium)" stroke-dasharray="188.5" stroke-dashoffset="56.6" id="r4"/></svg>
+                <div class="ring-center"><span class="ring-pct" style="color:var(--medium);">70%</span></div>
+              </div>
+              <span class="ring-name">Supplier Relationships</span>
+            </div>
+            <div class="ring-item">
+              <div class="ring-wrap">
+                <svg class="ring-svg-abs" viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" class="ring-track"/><circle cx="36" cy="36" r="30" class="ring-fill-el" stroke="var(--ok)" stroke-dasharray="188.5" stroke-dashoffset="30.2" id="r5"/></svg>
+                <div class="ring-center"><span class="ring-pct" style="color:var(--ok);">84%</span></div>
+              </div>
+              <span class="ring-name">Incident Management</span>
+            </div>
+            <div class="ring-item">
+              <div class="ring-wrap">
+                <svg class="ring-svg-abs" viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" class="ring-track"/><circle cx="36" cy="36" r="30" class="ring-fill-el" stroke="var(--ok)" stroke-dasharray="188.5" stroke-dashoffset="22.6" id="r6"/></svg>
+                <div class="ring-center"><span class="ring-pct" style="color:var(--ok);">88%</span></div>
+              </div>
+              <span class="ring-name">Business Continuity</span>
+            </div>
+            <div class="ring-item">
+              <div class="ring-wrap">
+                <svg class="ring-svg-abs" viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" class="ring-track"/><circle cx="36" cy="36" r="30" class="ring-fill-el" stroke="var(--ok)" stroke-dasharray="188.5" stroke-dashoffset="18.9" id="r7"/></svg>
+                <div class="ring-center"><span class="ring-pct" style="color:var(--ok);">90%</span></div>
+              </div>
+              <span class="ring-name">Physical Security</span>
+            </div>
+            <div class="ring-item">
+              <div class="ring-wrap">
+                <svg class="ring-svg-abs" viewBox="0 0 72 72"><circle cx="36" cy="36" r="30" class="ring-track"/><circle cx="36" cy="36" r="30" class="ring-fill-el" stroke="var(--medium)" stroke-dasharray="188.5" stroke-dashoffset="66.0" id="r8"/></svg>
+                <div class="ring-center"><span class="ring-pct" style="color:var(--medium);">65%</span></div>
+              </div>
+              <span class="ring-name">Compliance Monitoring</span>
+            </div>
+          </div>
+          <div style="font-family:var(--mono);font-size:0.62rem;color:var(--text3);">ISO 27001 gap assessment Q1 2025. Target: formal certification readiness by Q4 2025. Supplier relationships and compliance monitoring are key improvement areas for Q2–Q3.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Security Risk Register</span><span class="panel-badge">MAY 2025 · CIO REVIEWED</span></div>
+        <div class="panel-body">
+          <table class="dt">
+            <thead><tr><th>ID</th><th>Risk</th><th>Score</th><th>Treatment</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr>
+                <td class="dt-mono">R-001</td>
+                <td class="dt-pri">Ransomware — production systems</td>
+                <td><span class="sev sev-c" style="font-family:var(--head);font-weight:700;">15</span></td>
+                <td style="font-size:0.67rem;color:var(--text2);">EDR + immutable backup + IR playbook</td>
+                <td><span class="sev sev-m">ACTIVE</span></td>
+              </tr>
+              <tr>
+                <td class="dt-mono">R-002</td>
+                <td class="dt-pri">Key staff attrition — Infra Lead</td>
+                <td><span class="sev sev-h" style="font-family:var(--head);font-weight:700;">12</span></td>
+                <td style="font-size:0.67rem;color:var(--text2);">Cross-training + succession plan</td>
+                <td><span class="sev sev-m">ACTIVE</span></td>
+              </tr>
+              <tr>
+                <td class="dt-mono">R-003</td>
+                <td class="dt-pri">ISP single-circuit failure</td>
+                <td><span class="sev sev-h" style="font-family:var(--head);font-weight:700;">12</span></td>
+                <td style="font-size:0.67rem;color:var(--text2);">Dual ISP + SD-WAN auto-failover tested</td>
+                <td><span class="sev sev-l">TREATED</span></td>
+              </tr>
+              <tr>
+                <td class="dt-mono">R-005</td>
+                <td class="dt-pri">Patch compliance below 95%</td>
+                <td><span class="sev sev-m" style="font-family:var(--head);font-weight:700;">9</span></td>
+                <td style="font-size:0.67rem;color:var(--text2);">Intune auto-patch + weekly reports</td>
+                <td><span class="sev sev-h">WATCH</span></td>
+              </tr>
+              <tr>
+                <td class="dt-mono">R-006</td>
+                <td class="dt-pri">Generator failure — power outage</td>
+                <td><span class="sev sev-m" style="font-family:var(--head);font-weight:700;">10</span></td>
+                <td style="font-size:0.67rem;color:var(--text2);">Bi-annual test + monthly fuel check</td>
+                <td><span class="sev sev-l">TREATED</span></td>
+              </tr>
+              <tr>
+                <td class="dt-mono">R-007</td>
+                <td class="dt-pri">POPIA breach during DR event</td>
+                <td><span class="sev sev-m" style="font-family:var(--head);font-weight:700;">10</span></td>
+                <td style="font-size:0.67rem;color:var(--text2);">DPAs + Legal in DR chain + 72-hr process</td>
+                <td><span class="sev sev-m">MONITOR</span></td>
+              </tr>
+              <tr>
+                <td class="dt-mono">R-008</td>
+                <td class="dt-pri">DR runbooks out of date</td>
+                <td><span class="sev sev-h" style="font-family:var(--head);font-weight:700;">12</span></td>
+                <td style="font-size:0.67rem;color:var(--text2);">Quarterly review + CAB change linkage</td>
+                <td><span class="sev sev-m">ACTIVE</span></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="divider"></div>
+          <div class="callout co-m">
+            <div class="callout-head">POPIA — DPA Review Due Q2</div>
+            <div class="callout-body">6 of 8 vendor Data Processing Agreements due for annual review in Q2. Security Administrator has scheduled vendor review sessions May–June 2025. 2 of 8 critical vendors completed.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div><!-- /wrapper -->
+
+<!-- ── FOOTER ────────────────────────────────────────────────────── -->
+<footer class="site-footer">
+  <span>AUREON CONSULTING GROUP (FICTIONAL) · IT SECURITY OPS · Portfolio Exercise by Divan Gerber</span>
+  <span id="footer-dt"></span>
+  <span>CLASSIFICATION: INTERNAL RESTRICTED (ILLUSTRATIVE)</span>
+</footer>
+
+</div><!-- /shell -->
+
+<script>
+// ── DATE ─────────────────────────────────────────────────────
+const now = new Date();
+const ds = now.toLocaleDateString('en-ZA',{day:'2-digit',month:'short',year:'numeric'}).toUpperCase();
+document.getElementById('footer-dt').textContent = ds;
+
+// ── TABS ─────────────────────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const t = btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + t).classList.add('active');
+    // Animate bars on tab switch
+    setTimeout(() => animateBars(document.getElementById('tab-' + t)), 60);
+  });
+});
+
+// ── ANIMATE BARS ──────────────────────────────────────────────
+function animateBars(panel) {
+  panel.querySelectorAll('.t-fill, .cap-fill').forEach(el => {
+    const w = el.style.width;
+    el.style.width = '0';
+    requestAnimationFrame(() => { setTimeout(() => { el.style.width = w; }, 10); });
+  });
+}
+setTimeout(() => animateBars(document.getElementById('tab-security-posture')), 150);
+
+// ── STAGGER OBSERVER ──────────────────────────────────────────
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.05 });
+document.querySelectorAll('.stagger').forEach(el => io.observe(el));
+</script>
+</body>
+</html>
